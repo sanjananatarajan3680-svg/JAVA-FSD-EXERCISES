@@ -1,0 +1,3 @@
+package com.ridehailing.model.payment;
+import com.ridehailing.model.common.Money;import java.util.Random;
+public final class UpiPayment implements Payable {private final boolean bankAvailable;private final Random random=new Random(42);private boolean used;private String msg="";public UpiPayment(boolean available){bankAvailable=available;}public boolean pay(Money m){if(used)throw new IllegalStateException("Payment already used");used=true;if(!bankAvailable){msg="UPI bank outage";return false;}msg="UPI successful. Ref: "+String.format("%012d",Math.abs(random.nextLong()%1_000_000_000_000L));return true;}public PaymentMethod method(){return PaymentMethod.UPI;}public String resultMessage(){return msg;}}
