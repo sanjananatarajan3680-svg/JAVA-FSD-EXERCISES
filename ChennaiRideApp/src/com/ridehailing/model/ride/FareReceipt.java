@@ -8,5 +8,6 @@ public final class FareReceipt {
   gst=taxable.percent(5);total=taxable.plus(gst);
  }
  public Money getTotal(){return total;} public Money getGst(){return gst;}
+ public Money getTripAmount(){Money trip=base.plus(waiting).plus(surge).plus(night);return trip.minus(Money.min(coupon,trip));}
  public String toString(){return "Base/trip fare: "+base+"\nWaiting: "+waiting+"\nSurge: "+surge+"\nNight: "+night+"\nCoupon: -"+coupon+"\nPrevious fees: "+previousFees+"\nGST (5%): "+gst+"\nTOTAL: "+total;}
 }

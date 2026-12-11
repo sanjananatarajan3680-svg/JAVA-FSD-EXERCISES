@@ -1,5 +1,5 @@
 package com.ridehailing.check;
-import com.ridehailing.model.common.*;import com.ridehailing.model.vehicle.*;import com.ridehailing.model.user.*;import com.ridehailing.model.ride.*;import com.ridehailing.model.payment.*;import com.ridehailing.service.*;import com.ridehailing.notification.*;import java.util.*;
+import com.ridehailing.model.common.*;import com.ridehailing.model.vehicle.*;import com.ridehailing.model.user.*;import com.ridehailing.model.ride.*;import com.ridehailing.model.payment.*;import com.ridehailing.service.*;import com.ridehailing.notification.*;import java.util.*;import java.time.*;import com.ridehailing.time.*;
 public final class SelfCheck {
  private static int passed,failed;private static void check(String n,boolean ok){if(ok){passed++;System.out.println("PASS: "+n);}else{failed++;System.out.println("FAIL: "+n);}}
  public static void main(String[] args){
@@ -37,6 +37,50 @@ public final class SelfCheck {
   check("Completed not active",!RideStatus.COMPLETED.active());
   check("Ride cancellation only pre-trip",RideStatus.CAPTAIN_ARRIVED.canBeCancelled()&&!RideStatus.IN_PROGRESS.canBeCancelled());
   check("Fare receipt total includes GST",new FareReceipt(Money.of(100),Money.ZERO,Money.ZERO,Money.ZERO,Money.ZERO,Money.ZERO).getTotal().equals(Money.of(105)));
+
+  Customer feeCustomer=new Customer("Fee User","+91 98401 22222","fee@bank",ChennaiPlaces.EGMORE);
+  Captain feeCaptain=new Captain("Fee Captain","+91 98401 22223",new Bike("TN-21-AA-2221","Bike"),ChennaiPlaces.EGMORE);
+  feeCaptain.verifyKyc();feeCaptain.goOnline(ChennaiPlaces.EGMORE);
+  feeCustomer.addOutstandingFee(new OutstandingFee(Money.of(25),feeCaptain));
+  check("Outstanding fee stored",feeCustomer.getOutstandingFees().size()==1);
+  check("Outstanding fee total",feeCustomer.getTotalOutstandingFees().equals(Money.of(25)));
+  feeCustomer.clearOutstandingFees();
+  check("Outstanding fees clear after payment",feeCustomer.getTotalOutstandingFees().isZero());
+  feeCaptain.acceptRide();feeCaptain.releaseRide();
+  check("Captain released after cancelled ride",feeCaptain.getStatus()==CaptainStatus.AVAILABLE);
+  feeCaptain.receiveRating(5);
+  check("Captain rating average",feeCaptain.getAverageRating()==5.0);
+  feeCaptain.creditEarnings(Money.of(100));
+  check("Captain earnings credited",feeCaptain.getEarnings().equals(Money.of(100)));
+
+  SimulatedClock testClock=new SimulatedClock(LocalDateTime.of(2026,12,11,10,0));
+  RideService testService=new RideService(List.of(feeCaptain),testClock);
+  Ride noShowTest=null;
+  try {
+   noShowTest=testService.bookRide(feeCustomer,ChennaiPlaces.EGMORE,ChennaiPlaces.T_NAGAR,VehicleType.BIKE,1,"1234");
+   noShowTest.markArrived(testClock.now());testClock.advanceMinutes(5);
+   testService.markNoShow(noShowTest,feeCustomer);
+  } catch(Exception e) { }
+  check("No-show fee after five minutes",noShowTest!=null&&noShowTest.getStatus()==RideStatus.CANCELLED&&feeCustomer.getTotalOutstandingFees().equals(Money.of(25)));
+  check("No-show releases captain",feeCaptain.getStatus()==CaptainStatus.AVAILABLE);
+  feeCustomer.clearOutstandingFees();
+  Ride lateCancelTest=null;
+  try {
+   lateCancelTest=testService.bookRide(feeCustomer,ChennaiPlaces.EGMORE,ChennaiPlaces.T_NAGAR,VehicleType.BIKE,1,"4321");
+   testClock.advanceMinutes(3);
+   testService.cancelByCustomer(lateCancelTest,feeCustomer);
+  } catch(Exception e) { }
+  check("Late cancellation creates vehicle fee",lateCancelTest!=null&&lateCancelTest.getStatus()==RideStatus.CANCELLED&&feeCustomer.getTotalOutstandingFees().equals(Money.of(20)));
+  check("Late cancellation releases captain",feeCaptain.getStatus()==CaptainStatus.AVAILABLE);
+
+  feeCustomer.setPaymentPending(true);
+  boolean pendingBlocked=false;
+  try { testService.bookRide(feeCustomer,ChennaiPlaces.EGMORE,ChennaiPlaces.T_NAGAR,VehicleType.BIKE,1,"1234"); }
+  catch(IllegalStateException e) { pendingBlocked=true; }
+  catch(Exception e) { }
+  check("Pending payment blocks new booking",pendingBlocked);
+  feeCustomer.setPaymentPending(false);
+
   System.out.println("\nSelfCheck result: "+passed+" PASS, "+failed+" FAIL");
   if(failed>0)System.exit(1);
  }
