@@ -53,7 +53,31 @@ public final class ChennaiRideApp {
             System.out.println(v.getType().label()+": "+estimate+" | surge x"+surge+" | ETA "+eta+" min");
         }
 
-        // 2. Happy path: Cab Economy, wallet payment, receipt and timeline.
+        // 2. Assignment worked fare examples.
+        System.out.println("\n[2] ASSIGNMENT WORKED FARE EXAMPLES");
+
+        System.out.println("\nWorked Example 1: Day Ride - Cab Economy");
+        FareReceipt example1 = fare.receipt(
+            new CabEconomy("TN-30-WE-1001","Dzire"),
+            10,25,1.0,0,false,null,Money.ZERO
+        );
+        System.out.println("Distance: 10 km | Duration: 25 minutes | Surge: x1.0");
+        System.out.println("Base fare: Rs.50 + Rs.140 distance + Rs.37.50 time = Rs.227.50");
+        System.out.println(example1);
+        System.out.println("Expected total: Rs.238.88");
+
+        System.out.println("\nWorked Example 2: Night Ride - Auto");
+        FareReceipt example2 = fare.receipt(
+            new Auto("TN-31-WE-1002","Auto"),
+            8,20,1.2,6,true,"FIRSTRIDE",Money.of(25)
+        );
+        System.out.println("Distance: 8 km | Duration: 20 minutes | Surge: x1.2");
+        System.out.println("Waiting: 3 minutes charged | Coupon: FIRSTRIDE | Previous fee: Rs.25");
+        System.out.println("Base fare: Rs.25 + Rs.88 distance + Rs.20 time = Rs.133.00");
+        System.out.println(example2);
+        System.out.println("Expected total: Rs.178.00");
+
+        // 3. Happy path: Cab Economy, wallet payment, receipt and timeline.
         System.out.println("\n[2] HAPPY PATH - CAB ECONOMY / WALLET");
         Ride happy=safeBook(rides,customers.get(0),ChennaiPlaces.EGMORE,ChennaiPlaces.T_NAGAR,VehicleType.CAB_ECONOMY,"1111",false);
         if(happy!=null) {
@@ -251,3 +275,4 @@ public final class ChennaiRideApp {
         return fare.receipt(ride.getCaptain().getVehicle(),km,mins,1.0,0,night,coupon,ride.getCustomer().getTotalOutstandingFees());
     }
 }
+

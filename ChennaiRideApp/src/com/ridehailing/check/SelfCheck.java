@@ -38,6 +38,21 @@ public final class SelfCheck {
   check("Ride cancellation only pre-trip",RideStatus.CAPTAIN_ARRIVED.canBeCancelled()&&!RideStatus.IN_PROGRESS.canBeCancelled());
   check("Fare receipt total includes GST",new FareReceipt(Money.of(100),Money.ZERO,Money.ZERO,Money.ZERO,Money.ZERO,Money.ZERO).getTotal().equals(Money.of(105)));
 
+  FareService workedFareService = new FareService();
+  FareReceipt workedExample1 = workedFareService.receipt(
+   new CabEconomy("TN-30-WE-1001","Dzire"),
+   10,25,1.0,0,false,null,Money.ZERO
+  );
+  check("Worked Example 1 - Day Cab Economy total Rs.238.88",
+   workedExample1.getTotal().equals(Money.of("238.88")));
+
+  FareReceipt workedExample2 = workedFareService.receipt(
+   new Auto("TN-31-WE-1002","Auto"),
+   8,20,1.2,6,true,"FIRSTRIDE",Money.of(25)
+  );
+  check("Worked Example 2 - Night Auto total Rs.178.00",
+   workedExample2.getTotal().equals(Money.of("178.00")));
+
   Customer feeCustomer=new Customer("Fee User","+91 98401 22222","fee@bank",ChennaiPlaces.EGMORE);
   Captain feeCaptain=new Captain("Fee Captain","+91 98401 22223",new Bike("TN-21-AA-2221","Bike"),ChennaiPlaces.EGMORE);
   feeCaptain.verifyKyc();feeCaptain.goOnline(ChennaiPlaces.EGMORE);
@@ -85,3 +100,4 @@ public final class SelfCheck {
   if(failed>0)System.exit(1);
  }
 }
+
