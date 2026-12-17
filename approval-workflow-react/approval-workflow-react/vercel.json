@@ -1,0 +1,9 @@
+
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://approval-workflow-jwt-backend.onrender.com/api/:path*"
+    }
+  ]
+}
